@@ -139,7 +139,7 @@ $$
 
 ### 👥 Équipe de Recherche
 
-- **Nasr-allah HITAR** — Chercheur principal  
+- **Nasr-allah HITAR** — Chercheur stagiaire  
 - **Philippe DUCHON** — Directeur de recherche (LaBRI)  
 - **Laboratoire :** LaBRI, Université de Bordeaux  
 
@@ -297,7 +297,7 @@ $$
 
 ### 👥 Research Team
 
-- **Nasr-allah HITAR** — Main researcher  
+- **Nasr-allah HITAR** — Main researche intern
 - **Philippe DUCHON** — Research supervisor (LaBRI)  
 - **Laboratory:** LaBRI, University of Bordeaux  
 
