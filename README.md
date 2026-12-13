@@ -104,6 +104,7 @@ Les fonctions de génération acceptent un `numpy.random.Generator` facultatif. 
 │   ├── Sportellio_algorithm.py
 │   ├── sportellio_algo.py
 │   ├── grad_boltzmann.py
+│   ├── visualization.py
 │   ├── SimuHad.png
 │   ├── SimuPois.png
 │   └── Unknown-1.png
@@ -287,6 +288,8 @@ The examples in `python_code/boltzmann_samplers.py` include:
 
 Sampler functions optionally accept a `numpy.random.Generator`. Passing a generator initialized with a fixed seed makes experiments reproducible.
 
+Plotting helpers are kept separate in `python_code/visualization.py`. They can display generated binary trees and random walks and require the optional `matplotlib` and `networkx` dependencies.
+
 ### Repository layout
 
 ```text
@@ -301,6 +304,7 @@ Sampler functions optionally accept a `numpy.random.Generator`. Passing a genera
 │   ├── Sportellio_algorithm.py
 │   ├── sportellio_algo.py
 │   ├── grad_boltzmann.py
+│   ├── visualization.py
 │   ├── SimuHad.png
 │   ├── SimuPois.png
 │   └── Unknown-1.png
