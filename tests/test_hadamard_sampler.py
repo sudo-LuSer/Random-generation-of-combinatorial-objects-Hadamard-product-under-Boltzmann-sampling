@@ -20,20 +20,20 @@ class TestSportielloSizeSampler(unittest.TestCase):
 
     def test_output_follows_pointwise_product_distribution(self):
         rng = np.random.default_rng(2025)
-        p = [0.5, 0.5]
-        q = [0.5, 0.5]
+        p = [0.6, 0.4]
+        q = [0.25, 0.75]
 
         samples = [
             sportiello_size_sampler(
                 p, q, lam=1.0, mu=1.0, rng=rng, max_attempts=10000
             )
-            for _ in range(2500)
+            for _ in range(3000)
         ]
         frequencies = Counter(samples)
 
-        # The target mass is proportional to p[n] * q[n], hence 1/2 per size.
-        self.assertAlmostEqual(frequencies[0] / len(samples), 0.5, delta=0.035)
-        self.assertAlmostEqual(frequencies[1] / len(samples), 0.5, delta=0.035)
+        # p*q = (0.15, 0.30), so the normalized target is (1/3, 2/3).
+        self.assertAlmostEqual(frequencies[0] / len(samples), 1.0 / 3.0, delta=0.035)
+        self.assertAlmostEqual(frequencies[1] / len(samples), 2.0 / 3.0, delta=0.035)
 
     def test_zero_size_is_part_of_the_hadamard_product(self):
         rng = np.random.default_rng(17)
