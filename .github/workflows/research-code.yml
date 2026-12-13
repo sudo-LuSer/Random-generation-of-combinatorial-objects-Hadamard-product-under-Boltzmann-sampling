@@ -1,0 +1,51 @@
+name: Research code checks
+
+on:
+  push:
+    branches:
+      - main
+      - "refine/**"
+      - "feature/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Compile Python sources
+        run: python -m compileall -q python_code tests
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+  cpp:
+    name: C++ sampler build and smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up compiler
+        run: sudo apt-get update && sudo apt-get install --yes g++
+      - name: Compile sampler
+        run: |
+          mkdir -p build
+          g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            cpp_code/simu_boltzmann.cpp -o build/simu_boltzmann
+      - name: Run deterministic smoke test
+        run: build/simu_boltzmann 1000 2025 0.4 5.0 5.0
