@@ -1,122 +1,220 @@
-#include <bits/stdc++.h>
-using namespace std; 
-pair<int, double> hadamard_sampler(std::mt19937& rng, double q, 
-                                        double lambda = 1.0, double mu = 1.0) {
-    // Poisson distributions for token counts
-    std::poisson_distribution<int> poissonA(lambda);
-    std::poisson_distribution<int> poissonB(mu);
-    std::geometric_distribution<int> geom(q);  // P(k) = (1-q)^k * q for k≥0
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdlib>
+#include <iomanip>
+#include <iostream>
+#include <limits>
+#include <optional>
+#include <random>
+#include <stdexcept>
+#include <string>
+#include <unordered_map>
+#include <vector>
 
-    // Frequency dictionaries
-    std::unordered_map<int, int> A, B;
-    
-    // Generate tokens for p-process
-    int N_A = poissonA(rng);
-    for (int i = 0; i < N_A; ++i) {
-        int x = geom(rng);
-        A[x]++;
+namespace {
+
+struct FrequencyPair {
+    int count_a;
+    int count_b;
+};
+
+double candidate_acceptance_probability(const FrequencyPair& frequency) {
+    if (frequency.count_a == 1 && frequency.count_b == 1) {
+        return 1.0 / 3.0;
     }
-    
-    // Generate tokens for q-process
-    int N_B = poissonB(rng);
-    for (int i = 0; i < N_B; ++i) {
-        int x = geom(rng);
-        B[x]++;
+    if ((frequency.count_a == 1 && frequency.count_b == 2) ||
+        (frequency.count_a == 2 && frequency.count_b == 1)) {
+        return 2.0 / 3.0;
     }
-
-    // Build key set S
-    std::set<int> S;
-    for (const auto& kv : A) S.insert(kv.first);
-    for (const auto& kv : B) S.insert(kv.first);
-
-    // Allowed suppression patterns
-    const std::set<std::pair<int, int> > allowed_suppression = {
-        std::make_pair{0,0}, std::make_pair{0,1}, std::make_pair{1,0}, std::make_pair{0,2}, std::make_pair{2,0}
-    };
-    
-    // Precompute invalid atoms
-    std::vector<int> invalid_y;
-    for (int y : S) {
-        int ay = A.count(y) ? A[y] : 0;
-        int by = B.count(y) ? B[y] : 0;
-        if (!allowed_suppression.count(std::make_pair{ay , by})) {
-            invalid_y.push_back(y);
-        }
+    if ((frequency.count_a == 3 && frequency.count_b == 1) ||
+        (frequency.count_a == 1 && frequency.count_b == 3)) {
+        return 1.0;
     }
+    return 0.0;
+}
 
-    // Reservoir sampling variables
-    double total_weight = 0.0;
-    int selected_x = -1;  // -1 indicates no valid sample
+bool is_suppression_pattern(const FrequencyPair& frequency) {
+    return (frequency.count_a == 0 && frequency.count_b == 0) ||
+           (frequency.count_a == 0 && frequency.count_b == 1) ||
+           (frequency.count_a == 1 && frequency.count_b == 0) ||
+           (frequency.count_a == 0 && frequency.count_b == 2) ||
+           (frequency.count_a == 2 && frequency.count_b == 0);
+}
+
+// One Poissonized Sportiello attempt for two geometric size distributions.
+// std::geometric_distribution returns the number of failures before success,
+// so its support is {0, 1, 2, ...}, matching the shifted geometric law.
+std::optional<int> hadamard_sampler_attempt(
+    std::mt19937_64& rng,
+    double q,
+    double lambda,
+    double mu
+) {
+    std::poisson_distribution<int> poisson_a(lambda);
+    std::poisson_distribution<int> poisson_b(mu);
+    std::geometric_distribution<int> geometric(q);
     std::uniform_real_distribution<double> uniform01(0.0, 1.0);
 
-    // Process each atom
-    for (int x : S) {
-        int a = A.count(x) ? A[x] : 0;
-        int b = B.count(x) ? B[x] : 0;
-        
-        // Determine pattern weight
-        double w_x = 0.0;
-        if (a == 1 && b == 1)        w_x = 1.0/3.0;
-        else if (a == 2 && b == 1)   w_x = 2.0/3.0;
-        else if (a == 1 && b == 2)   w_x = 2.0/3.0;
-        else if (a == 3 && b == 1)   w_x = 1.0;
-        else if (a == 1 && b == 3)   w_x = 1.0;
-        
-        if (w_x == 0.0) continue;
-        
-        // Check suppression conditions
-        bool valid = invalid_y.empty() || 
-                    (invalid_y.size() == 1 && invalid_y[0] == x);
-        if (!valid) continue;
-        
-        // Reservoir update
-        total_weight += w_x;
-        double u = uniform01(rng) * total_weight;
-        if (u < w_x) {
-            selected_x = x;
+    std::unordered_map<int, int> frequencies_a;
+    std::unordered_map<int, int> frequencies_b;
+
+    const int count_a = poisson_a(rng);
+    const int count_b = poisson_b(rng);
+
+    for (int i = 0; i < count_a; ++i) {
+        ++frequencies_a[geometric(rng)];
+    }
+    for (int i = 0; i < count_b; ++i) {
+        ++frequencies_b[geometric(rng)];
+    }
+
+    std::vector<int> support;
+    support.reserve(frequencies_a.size() + frequencies_b.size());
+    for (const auto& entry : frequencies_a) {
+        support.push_back(entry.first);
+    }
+    for (const auto& entry : frequencies_b) {
+        support.push_back(entry.first);
+    }
+    std::sort(support.begin(), support.end());
+    support.erase(std::unique(support.begin(), support.end()), support.end());
+
+    std::optional<int> candidate;
+    double candidate_weight = 0.0;
+
+    for (const int size : support) {
+        const auto it_a = frequencies_a.find(size);
+        const auto it_b = frequencies_b.find(size);
+        const FrequencyPair frequency{
+            it_a == frequencies_a.end() ? 0 : it_a->second,
+            it_b == frequencies_b.end() ? 0 : it_b->second
+        };
+
+        const double weight = candidate_acceptance_probability(frequency);
+        if (weight > 0.0) {
+            if (candidate.has_value()) {
+                return std::nullopt;
+            }
+            candidate = size;
+            candidate_weight = weight;
         }
     }
-    
-    return {selected_x, total_weight};
-}
 
-// Theoretical distribution for verification
-double geometric_hadamard(double q, int x) {
-    double base = (1 - q) * (1 - q);
-    double norm = 1.0 / (1 - base);  // Sum of geometric series
-    return norm * std::pow(base, x) * q * q;
-}
+    if (!candidate.has_value()) {
+        return std::nullopt;
+    }
 
-int main() {
-    mt19937 rng(std::random_device{}());
-    double q = 0.4;
-    const int n_samples = 10000;
-    
-    // Collect samples
-    vector<int> samples;
-    for (int i = 0; i < n_samples; ) {
-        auto [x, wt] = hadamard_sampler(rng, q);
-        if (x != -1) {
-            samples.push_back(x);
-            ++i;
+    for (const int size : support) {
+        if (size == *candidate) {
+            continue;
+        }
+
+        const auto it_a = frequencies_a.find(size);
+        const auto it_b = frequencies_b.find(size);
+        const FrequencyPair frequency{
+            it_a == frequencies_a.end() ? 0 : it_a->second,
+            it_b == frequencies_b.end() ? 0 : it_b->second
+        };
+        if (!is_suppression_pattern(frequency)) {
+            return std::nullopt;
         }
     }
-    
-    // Compute empirical distribution
-    unordered_map<int, int> counts;
-    int max_x = 0;
-    for (int x : samples) {
-        counts[x]++;
-        if (x > max_x) max_x = x;
+
+    if (uniform01(rng) >= candidate_weight) {
+        return std::nullopt;
     }
-    
-    // Output results
-    cout << "x\tEmpirical\tTheoretical\n";
-    for (int x = 0; x <= max_x; ++x) {
-        double empirical = counts.count(x) ? counts[x] / static_cast<double>(n_samples) : 0.0;
-        double theoretical = geometric_hadamard(q, x);
-        std::cout << x << "\t" << empirical << "\t\t" << theoretical << "\n";
+
+    return candidate;
+}
+
+double geometric_hadamard_probability(double q, int size) {
+    const double ratio = (1.0 - q) * (1.0 - q);
+    const double normalizer = 1.0 - ratio;
+    return (q * q / normalizer) * std::pow(ratio, size);
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    try {
+        const int sample_count = argc > 1 ? std::stoi(argv[1]) : 10000;
+        const std::uint64_t seed =
+            argc > 2 ? std::stoull(argv[2]) : std::uint64_t{2025};
+        const double q = argc > 3 ? std::stod(argv[3]) : 0.4;
+        const double lambda = argc > 4 ? std::stod(argv[4]) : 5.0;
+        const double mu = argc > 5 ? std::stod(argv[5]) : 5.0;
+
+        if (sample_count <= 0) {
+            throw std::invalid_argument("sample_count must be positive.");
+        }
+        if (!std::isfinite(q) || q <= 0.0 || q > 1.0) {
+            throw std::invalid_argument("q must satisfy 0 < q <= 1.");
+        }
+        if (!std::isfinite(lambda) || lambda <= 0.0 ||
+            !std::isfinite(mu) || mu <= 0.0) {
+            throw std::invalid_argument("lambda and mu must be finite and positive.");
+        }
+
+        std::mt19937_64 rng(seed);
+        std::vector<int> samples;
+        samples.reserve(static_cast<std::size_t>(sample_count));
+
+        std::uint64_t attempts = 0;
+        const std::uint64_t max_attempts =
+            static_cast<std::uint64_t>(sample_count) * 100000ULL;
+
+        while (static_cast<int>(samples.size()) < sample_count &&
+               attempts < max_attempts) {
+            ++attempts;
+            const auto result =
+                hadamard_sampler_attempt(rng, q, lambda, mu);
+            if (result.has_value()) {
+                samples.push_back(*result);
+            }
+        }
+
+        if (static_cast<int>(samples.size()) != sample_count) {
+            throw std::runtime_error(
+                "Sampling limit reached before collecting the requested number "
+                "of accepted samples. Try different lambda and mu values."
+            );
+        }
+
+        const int max_size = *std::max_element(samples.begin(), samples.end());
+        std::vector<int> frequencies(static_cast<std::size_t>(max_size) + 1U, 0);
+        for (const int size : samples) {
+            ++frequencies[static_cast<std::size_t>(size)];
+        }
+
+        std::cout << "Sportiello Hadamard sampler: geometric / geometric\n"
+                  << "samples=" << sample_count
+                  << ", seed=" << seed
+                  << ", q=" << q
+                  << ", lambda=" << lambda
+                  << ", mu=" << mu << "\n"
+                  << "attempts=" << attempts
+                  << ", empirical acceptance rate="
+                  << std::setprecision(8)
+                  << static_cast<double>(sample_count) /
+                         static_cast<double>(attempts)
+                  << "\n\n";
+
+        std::cout << "size\tempirical\ttheoretical\n";
+        for (int size = 0; size <= max_size; ++size) {
+            const double empirical =
+                static_cast<double>(frequencies[static_cast<std::size_t>(size)]) /
+                static_cast<double>(sample_count);
+            const double theoretical =
+                geometric_hadamard_probability(q, size);
+            std::cout << size << '\t' << empirical << '\t' << theoretical << '\n';
+        }
+
+        return EXIT_SUCCESS;
+    } catch (const std::exception& error) {
+        std::cerr << "Error: " << error.what() << '\n';
+        std::cerr << "Usage: " << argv[0]
+                  << " [sample_count] [seed] [q] [lambda] [mu]\n";
+        return EXIT_FAILURE;
     }
-    
-    return 0;
 }
