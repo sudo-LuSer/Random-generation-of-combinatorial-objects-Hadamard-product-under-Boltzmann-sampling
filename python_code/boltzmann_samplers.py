@@ -125,4 +125,4 @@ def dyck_word_size(word: str) -> int:
             raise ValueError("The input is not a Dyck word.")
     if depth != 0:
         raise ValueError("The input is not a Dyck word.")
-    return len(word) // 2
+    return len(word)
