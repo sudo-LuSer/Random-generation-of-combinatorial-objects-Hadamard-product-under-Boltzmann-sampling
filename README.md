@@ -1,93 +1,155 @@
 # Random generation of combinatorial objects: Hadamard product under Boltzmann sampling
 
-[Français](#français) | [English](#english)
+[Version française](#version-française) | [English version](#english-version)
 
-This repository contains research code associated with the report by **Nasr-allah Hitar**, *Random generation of combinatorial objects: Hadamard product under Boltzmann distributions* (LaBRI, 2025).
+Research code associated with **Nasr-allah Hitar**, *Random generation of combinatorial objects: Hadamard product under Boltzmann distributions*, LaBRI, 2025.
 
-**HAL record:** [hal-05170185](https://hal.science/hal-05170185)
+**Paper:** [HAL-05170185](https://hal.science/hal-05170185)
 
-The project studies exact random generation of pairs of combinatorial objects with equal size. It compares classical rejection sampling with the Poissonized black-box construction of Sportiello and illustrates both methods with recursive Boltzmann samplers.
+The project investigates exact random generation of pairs of combinatorial objects having the same size. It studies classical rejection sampling and the Poissonized black-box construction of Sportiello, and provides Boltzmann samplers for several combinatorial classes.
 
-## Français
+---
 
-### Présentation
+## Version française
 
-Soient deux classes combinatoires A et B, munies d'une fonction taille à valeurs dans N. L'objectif est de générer des paires (a, b) appartenant à A × B et vérifiant |a| = |b|, en conservant la loi de Boltzmann conditionnée par cette égalité.
+### 1. Objectif et cadre mathématique
 
-Si a_n = |A_n| et b_n = |B_n|, le produit de Hadamard des séries génératrices ordinaires est défini par :
+Soient deux classes combinatoires $A$ et $B$, munies d'une fonction taille à valeurs dans $\mathbb{N}$. On note $A_n$ et $B_n$ les sous-classes des objets de taille $n$, et :
 
-```text
-H(z) = (A ⊙ B)(z) = Σ[n ≥ 0] a_n b_n z^n
-```
+$$
+a_n = |A_n|, \qquad b_n = |B_n|.
+$$
 
-Pour des paramètres de Boltzmann x_A et x_B utilisés respectivement par les deux générateurs, le poids d'une paire de taille commune n est proportionnel à :
+Le produit de Hadamard des séries génératrices ordinaires est défini par :
 
-```text
-a_n b_n (x_A x_B)^n
-```
+$$
+(A \odot B)(z)
+= \sum_{n \geq 0} a_n b_n z^n.
+$$
 
-La loi obtenue est donc la loi de Boltzmann du produit de Hadamard au paramètre x_A x_B. Dans le cas x_A = x_B = x, ce paramètre vaut x².
+L'objectif est de générer une paire $(a,b) \in A \times B$ conditionnée par l'égalité des tailles :
 
-### Méthodes étudiées
+$$
+|a| = |b|.
+$$
 
-#### Rejet classique
+Si les deux objets sont générés selon des lois de Boltzmann de paramètres respectifs $x_A$ et $x_B$, alors, conditionnellement à l'égalité des tailles, la taille commune suit une loi proportionnelle à :
 
-À chaque tentative, on génère indépendamment a selon Γ_A(x_A) et b selon Γ_B(x_B). On conserve la paire lorsque les tailles coïncident et on recommence sinon.
+$$
+a_n b_n (x_A x_B)^n.
+$$
 
-Si p_n et q_n désignent les distributions des tailles produites par les deux générateurs, la probabilité de succès d'une tentative est :
+La paire obtenue suit donc la loi de Boltzmann du produit de Hadamard au paramètre $x_A x_B$. En particulier, lorsque $x_A=x_B=x$, le paramètre du produit vaut $x^2$.
 
-```text
-P_succ = Σ[n ≥ 0] p_n q_n
-```
+### 2. Méthodes d'échantillonnage
 
-Le nombre moyen de tentatives avant acceptation vaut 1 / P_succ. Cette méthode est exacte, mais peut devenir coûteuse lorsque les distributions de tailles se recouvrent peu.
+#### 2.1 Rejet classique
 
-#### Rejet poissonisé de Sportiello
+À chaque tentative, on génère indépendamment un objet $a$ selon $\Gamma_A(x_A)$ et un objet $b$ selon $\Gamma_B(x_B)$. On accepte la paire lorsque $|a|=|b|$ ; sinon, on recommence.
 
-La méthode de Sportiello traite les générateurs de tailles comme des boîtes noires. Un essai suit les étapes suivantes :
+En notant $p_n$ et $q_n$ les distributions de tailles induites par les deux générateurs, la probabilité de succès d'une tentative vaut :
 
-1. Tirer N_A selon une loi de Poisson de paramètre λ et N_B selon une loi de Poisson de paramètre μ.
-2. Générer N_A tailles indépendantes selon p et N_B tailles indépendantes selon q.
-3. Construire les fréquences A_n et B_n de chaque taille observée.
-4. Identifier une unique taille candidate dont le couple de fréquences appartient à {(1,1), (1,2), (2,1), (3,1), (1,3)}.
-5. Vérifier que toutes les autres tailles présentent l'un des motifs de suppression {(0,0), (0,1), (1,0), (0,2), (2,0)}.
-6. Accepter la taille candidate avec probabilité 1/3 pour (1,1), 2/3 pour (1,2) ou (2,1), et 1 pour (3,1) ou (1,3).
+$$
+P_{\mathrm{succ}} = \sum_{n \geq 0} p_n q_n.
+$$
 
-L'algorithme répète les essais jusqu'à acceptation. La loi de la taille retournée est exactement :
+Le nombre moyen de tentatives avant acceptation est donc :
 
-```text
-Pr(N = n | acceptation) = p_n q_n / Σ[k ≥ 0] p_k q_k
-```
+$$
+\mathbb{E}[T] = \frac{1}{P_{\mathrm{succ}}}.
+$$
 
-Les paramètres λ et μ modifient la probabilité de succès et donc le coût moyen, mais pas la loi de sortie conditionnelle. Dans le rapport, la probabilité de succès d'un essai poissonisé est exprimée par :
+Cette méthode est exacte, mais elle peut être coûteuse lorsque les distributions de tailles se recouvrent peu.
 
-```text
-P_succ(λ, μ)
-  = exp(-λ - μ) × (λ μ S / 3)
-    × Π[n ≥ 0] (1 + λ p_n + μ q_n
-                + (λ² p_n² + μ² q_n²) / 2)
+#### 2.2 Rejet poissonisé de Sportiello
 
-S = Σ[n ≥ 0] p_n q_n
-```
+La méthode de Sportiello utilise les deux générateurs de tailles comme des boîtes noires. Au lieu de fixer le nombre d'objets générés de chaque côté, elle utilise deux variables de Poisson indépendantes :
 
-Le nombre moyen d'essais est 1 / P_succ(λ, μ). Le fichier `python_code/grad_boltzmann.py` évalue cette formule pour des distributions à support fini et propose une optimisation numérique locale des paramètres de Poisson. Pour les distributions à support infini, une troncature et une renormalisation doivent être choisies explicitement avant d'utiliser cet outil.
+$$
+N_A \sim \operatorname{Poisson}(\lambda),
+\qquad
+N_B \sim \operatorname{Poisson}(\mu).
+$$
 
-Au niveau des objets, après acceptation d'une taille n, le générateur choisit uniformément un objet de taille n parmi les objets générés du côté A, et de même du côté B. Cette étape conserve la loi conditionnelle recherchée.
+Pour un essai :
 
-### Générateurs de Boltzmann disponibles
+1. Générer $N_A$ tailles indépendantes selon $p$ et $N_B$ tailles indépendantes selon $q$.
+2. Pour chaque taille $n$, compter ses occurrences $A_n$ dans le premier échantillon et $B_n$ dans le second.
+3. Rechercher une unique taille candidate dont le couple de fréquences appartient à :
 
-Les exemples implémentés dans `python_code/boltzmann_samplers.py` sont :
+   $$
+   \mathcal{C}
+   = \{(1,1),(1,2),(2,1),(3,1),(1,3)\}.
+   $$
 
-| Classe | Spécification / série génératrice | Domaine du paramètre |
-|---|---|---|
-| Arbres binaires | B(z) = 1 + z B(z)² | 0 ≤ z < 1/4 |
-| Mots de Fibonacci | (b | ab)*(a | ε), F(z) = (1 + z)/(1 - z - z²) | 0 ≤ z < (√5 - 1)/2 |
-| Marches sur Z² | W(z) = 1/(1 - 4z) | 0 ≤ z < 1/4 |
-| Mots de Dyck | D(z) = 1 + z² D(z)², z marque chaque parenthèse | 0 ≤ z < 1/2 |
+4. Pour toutes les autres tailles observées, imposer un motif de suppression appartenant à :
 
-Les fonctions de génération acceptent un `numpy.random.Generator` facultatif. En lui passant un générateur initialisé avec une graine, les simulations sont reproductibles.
+   $$
+   \mathcal{S}
+   = \{(0,0),(0,1),(1,0),(0,2),(2,0)\}.
+   $$
 
-### Organisation du dépôt
+5. Accepter la taille candidate avec la probabilité suivante :
+
+   | Fréquences $(A_n,B_n)$ | Probabilité d'acceptation |
+   |---|---:|
+   | $(1,1)$ | $1/3$ |
+   | $(1,2)$ ou $(2,1)$ | $2/3$ |
+   | $(3,1)$ ou $(1,3)$ | $1$ |
+
+Si aucun candidat unique ne satisfait ces conditions, l'essai est rejeté. On répète les essais jusqu'à acceptation.
+
+La loi de la taille acceptée est exactement le produit normalisé des deux distributions :
+
+$$
+\Pr(N=n \mid \text{acceptation})
+= \frac{p_n q_n}
+       {\displaystyle\sum_{k \geq 0} p_k q_k}.
+$$
+
+Les paramètres de Poisson $\lambda$ et $\mu$ influencent la probabilité d'acceptation, donc le temps de calcul, mais pas la loi conditionnelle de la taille retournée.
+
+La probabilité de succès d'un essai poissonisé s'écrit :
+
+$$
+\begin{aligned}
+P_{\mathrm{succ}}(\lambda,\mu)
+&= \frac{\lambda\mu}{3}
+   e^{-\lambda-\mu}
+   \left(\sum_{n\geq 0}p_nq_n\right) \\
+&\quad\times
+   \prod_{n\geq 0}
+   \left(
+      1+\lambda p_n+\mu q_n
+      +\frac{\lambda^2p_n^2+\mu^2q_n^2}{2}
+   \right).
+\end{aligned}
+$$
+
+Le nombre moyen d'essais est $1/P_{\mathrm{succ}}(\lambda,\mu)$. Le module `python_code/grad_boltzmann.py` évalue cette formule pour des distributions de probabilité à support fini et propose une optimisation numérique locale des paramètres de Poisson. Pour des distributions à support infini, il faut choisir explicitement une troncature et renormaliser les probabilités avant d'utiliser ce module.
+
+#### 2.3 Retour aux objets combinatoires
+
+Une fois la taille commune $n$ acceptée, on choisit uniformément un objet de taille $n$ parmi les objets générés du côté $A$, puis uniformément un objet de taille $n$ du côté $B$.
+
+L'interface objet du module `python_code/hadamard_sampler.py` applique ce principe directement à deux fonctions de génération de Boltzmann. Les fonctions de taille fournies par l'utilisateur doivent retourner des entiers naturels.
+
+### 3. Générateurs de Boltzmann disponibles
+
+Les exemples sont regroupés dans `python_code/boltzmann_samplers.py`.
+
+| Classe | Spécification combinatoire | Série génératrice | Domaine du paramètre |
+|---|---|---|---|
+| Arbres binaires | $B = \{\varepsilon\} + \mathcal{Z}\times B^2$ | $B(z)=1+zB(z)^2$ | $0\leq z<1/4$ |
+| Mots de Fibonacci | $F = (b\mid ab)^*(\varepsilon\mid a)$ | $F(z)=\frac{1+z}{1-z-z^2}$ | $0\leq z<\frac{\sqrt{5}-1}{2}$ |
+| Marches sur $\mathbb{Z}^2$ | Suite de pas parmi quatre directions | $W(z)=\frac{1}{1-4z}$ | $0\leq z<1/4$ |
+| Mots de Dyck | $D=\{\varepsilon\}\cup (D)D$ ; $z$ marque chaque parenthèse | $D(z)=1+z^2D(z)^2$ | $0\leq z<1/2$ |
+
+Les fonctions de génération acceptent un objet `numpy.random.Generator` facultatif. En fournissant une graine, les expériences peuvent être reproduites.
+
+Les fonctions de visualisation des arbres binaires et des marches aléatoires sont séparées dans `python_code/visualization.py`. Elles nécessitent les dépendances facultatives `matplotlib` et `networkx`.
+
+### 4. Organisation du dépôt
 
 ```text
 .
@@ -105,9 +167,8 @@ Les fonctions de génération acceptent un `numpy.random.Generator` facultatif. 
 │   ├── sportellio_algo.py
 │   ├── grad_boltzmann.py
 │   ├── visualization.py
-│   ├── SimuHad.png
-│   ├── SimuPois.png
-│   └── Unknown-1.png
+│   └── figures/
+│       (figures historiques conservées dans python_code/)
 ├── reports/
 │   ├── Stage_CombAlog-3.pdf
 │   └── StageL3_2025_Duchon.pdf
@@ -119,30 +180,34 @@ Les fonctions de génération acceptent un `numpy.random.Generator` facultatif. 
 └── requirements-optional.txt
 ```
 
-Les deux scripts historiques `Sportellio_algorithm.py` et `sportellio_algo.py` sont conservés comme points d'entrée de compatibilité. Le code maintenu se trouve dans `sportiello_algorithm.py`.
+Les fichiers `Sportellio_algorithm.py` et `sportellio_algo.py` sont conservés comme points d'entrée de compatibilité. Le code maintenu est dans `sportiello_algorithm.py`.
 
-### Installation
+### 5. Installation
 
 Python 3.10 ou plus récent est requis.
 
 ```bash
 python -m venv .venv
+
+# Linux / macOS
 source .venv/bin/activate
-# Sous Windows : .venv\Scripts\activate
+
+# Windows
+# .venv\\Scripts\\activate
 
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-Les dépendances facultatives pour les outils d'analyse, de visualisation ou d'optimisation sont listées dans `requirements-optional.txt` :
+Les dépendances facultatives pour les outils d'analyse, de visualisation et d'optimisation sont listées dans `requirements-optional.txt` :
 
 ```bash
 python -m pip install -r requirements-optional.txt
 ```
 
-### Exécution
+### 6. Exécution
 
-Depuis la racine du dépôt :
+Toutes les commandes suivantes sont à lancer depuis la racine du dépôt.
 
 ```bash
 # Générer des paires arbre binaire / marche aléatoire
@@ -151,30 +216,31 @@ python -m python_code.sportiello_algorithm --example tree-walk --count 5 --seed 
 # Générer des paires arbre binaire / mot de Fibonacci
 python -m python_code.sportiello_algorithm --example tree-fibonacci --count 5 --seed 2025
 
-# Évaluer et optimiser les paramètres de Poisson sur une loi géométrique tronquée
+# Évaluer et optimiser les paramètres de Poisson
 python -m python_code.grad_boltzmann
 ```
 
-Les options `--lam`, `--mu`, `--z-a` et `--z-b` permettent de modifier les paramètres des expériences. `--max-attempts` borne le nombre d'essais par paire et provoque une erreur explicite si aucun échantillon n'est accepté dans cette limite.
+Les options `--lam`, `--mu`, `--z-a` et `--z-b` permettent de modifier les paramètres des expériences. L'option `--max-attempts` borne le nombre d'essais par paire et déclenche une erreur explicite si aucun échantillon n'est accepté dans cette limite.
 
 #### Simulation C++
 
 L'implémentation C++ est spécialisée dans le cas où les deux distributions de tailles sont géométriques identiques :
 
-```text
-p_n = q_n = q (1 - q)^n, n ≥ 0
-```
+$$
+p_n=q_n=q(1-q)^n,\qquad n\geq 0.
+$$
 
-La loi cible normalisée est alors :
+La distribution cible normalisée est alors :
 
-```text
-r_n = (1 - (1 - q)²) (1 - q)^(2n)
-```
+$$
+r_n=\bigl(1-(1-q)^2\bigr)(1-q)^{2n}.
+$$
 
 Compilation avec un compilateur compatible C++17 :
 
 ```bash
-g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic cpp_code/simu_boltzmann.cpp -o simu_boltzmann
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \\
+  cpp_code/simu_boltzmann.cpp -o simu_boltzmann
 
 # Arguments : nombre d'échantillons, graine, q, lambda, mu
 ./simu_boltzmann 10000 2025 0.4 5.0 5.0
@@ -182,120 +248,174 @@ g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic cpp_code/simu_boltzmann.cpp -o simu_
 
 Le programme affiche la distribution empirique, la distribution théorique, le nombre de tentatives et le taux d'acceptation observé.
 
-### Tests et intégration continue
+### 7. Tests et intégration continue
 
-Les tests unitaires sont exécutés avec :
+Lancer les tests unitaires avec :
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-Ils couvrent notamment :
-- la distribution de tailles du produit de Hadamard sur un exemple fini ;
+Les tests couvrent :
+- la distribution de tailles du produit de Hadamard sur un exemple fini non uniforme ;
 - l'égalité des tailles dans les paires d'objets retournées ;
-- la prise en charge de la taille zéro et les contrôles d'entrée ;
+- la prise en charge de la taille zéro et la validation des entrées ;
 - les domaines des paramètres et les invariants des générateurs de Boltzmann ;
 - la formule de probabilité de succès et son gradient analytique.
 
-Le workflow GitHub Actions compile les sources Python, exécute les tests unitaires, compile le programme C++17 et lance un test de fonctionnement reproductible.
+Le workflow GitHub Actions compile les sources Python, exécute les tests unitaires, lance les deux démonstrations Python, compile le programme C++17 et effectue un test d'exécution déterministe.
 
-### Références et documents
+### 8. Références et documents
 
 - **Article associé au dépôt :** [HAL-05170185 — Random generation of combinatorial objects: Hadamard product under Boltzmann distributions](https://hal.science/hal-05170185).
 - **Rapport de recherche :** [reports/Stage_CombAlog-3.pdf](reports/Stage_CombAlog-3.pdf).
 - **Proposition de stage :** [reports/StageL3_2025_Duchon.pdf](reports/StageL3_2025_Duchon.pdf).
 
-Le rapport discute notamment les générateurs de Boltzmann, le rejet classique, le mécanisme de poissonisation de Sportiello, les distributions de tailles et les exemples d'arbres binaires, de mots de Fibonacci et de marches aléatoires.
-
 ---
 
-## English
+## English version
 
-### Overview
+### 1. Objective and mathematical setting
 
-Let A and B be combinatorial classes equipped with a size function taking values in N. The objective is to generate pairs (a, b) in A × B satisfying |a| = |b|, while preserving the Boltzmann law conditioned on this equality.
+Let $A$ and $B$ be combinatorial classes equipped with a size function taking values in $\mathbb{N}$. Let $A_n$ and $B_n$ denote the subclasses of size $n$, with cardinalities:
 
-Writing a_n = |A_n| and b_n = |B_n|, the Hadamard product of the ordinary generating functions is:
+$$
+a_n=|A_n|,\qquad b_n=|B_n|.
+$$
 
-```text
-H(z) = (A ⊙ B)(z) = Σ[n ≥ 0] a_n b_n z^n
-```
+The Hadamard product of the ordinary generating functions is:
 
-For Boltzmann parameters x_A and x_B used by the two samplers, a pair of common size n, conditioned on equal sizes, receives weight proportional to:
+$$
+(A\odot B)(z)=\sum_{n\geq 0}a_nb_nz^n.
+$$
 
-```text
-a_n b_n (x_A x_B)^n
-```
+The objective is to generate a pair $(a,b)\in A\times B$ conditioned on equal sizes:
 
-The resulting distribution is therefore the Boltzmann distribution of the Hadamard product at parameter x_A x_B. When x_A = x_B = x, the parameter is x².
+$$
+|a|=|b|.
+$$
 
-### Sampling methods
+If the two objects are generated according to Boltzmann distributions with respective parameters $x_A$ and $x_B$, then the common size $n$, conditioned on equality, has weight proportional to:
 
-#### Classical rejection
+$$
+a_nb_n(x_Ax_B)^n.
+$$
 
-Each attempt independently generates a according to Γ_A(x_A) and b according to Γ_B(x_B). The pair is retained when the sizes match; otherwise, the attempt is repeated.
+The resulting pair therefore follows the Boltzmann distribution of the Hadamard product at parameter $x_Ax_B$. If $x_A=x_B=x$, the product parameter is $x^2$.
 
-If p_n and q_n are the size distributions of the two Boltzmann samplers, the per-attempt success probability is:
+### 2. Sampling methods
 
-```text
-P_succ = Σ[n ≥ 0] p_n q_n
-```
+#### 2.1 Classical rejection
 
-The expected number of attempts is 1 / P_succ. This method is exact, but can become expensive when the two size distributions have little overlap.
+Each attempt independently generates an object $a$ according to $\Gamma_A(x_A)$ and an object $b$ according to $\Gamma_B(x_B)$. The pair is accepted when $|a|=|b|$; otherwise, the attempt is repeated.
 
-#### Sportiello's Poissonized rejection sampler
+Let $p_n$ and $q_n$ be the size distributions induced by the two samplers. The success probability of one attempt is:
 
-Sportiello's construction treats the size distributions as black-box samplers. A single attempt proceeds as follows:
+$$
+P_{\mathrm{succ}}=\sum_{n\geq 0}p_nq_n.
+$$
 
-1. Draw N_A from Poisson(λ) and N_B from Poisson(μ).
-2. Draw N_A independent sizes from p and N_B independent sizes from q.
-3. Build the frequency counts A_n and B_n for each observed size.
-4. Identify a unique candidate size whose frequency pair belongs to {(1,1), (1,2), (2,1), (3,1), (1,3)}.
-5. Require every other observed size to have one of the suppression patterns {(0,0), (0,1), (1,0), (0,2), (2,0)}.
-6. Accept the candidate with probability 1/3 for (1,1), 2/3 for (1,2) or (2,1), and 1 for (3,1) or (1,3).
+The expected number of attempts is:
 
-Attempts are repeated until acceptance. The accepted size follows the exact distribution:
+$$
+\mathbb{E}[T]=\frac{1}{P_{\mathrm{succ}}}.
+$$
 
-```text
-Pr(N = n | accept) = p_n q_n / Σ[k ≥ 0] p_k q_k
-```
+This method is exact, but can be expensive when the two size distributions have little overlap.
 
-The Poisson parameters λ and μ affect the success probability and expected runtime, but not the conditional output distribution. The success probability derived in the report is:
+#### 2.2 Sportiello's Poissonized rejection sampler
 
-```text
-P_succ(λ, μ)
-  = exp(-λ - μ) × (λ μ S / 3)
-    × Π[n ≥ 0] (1 + λ p_n + μ q_n
-                + (λ² p_n² + μ² q_n²) / 2)
+Sportiello's method treats the two size generators as black boxes. Instead of fixing the number of generated objects, it draws two independent Poisson random variables:
 
-S = Σ[n ≥ 0] p_n q_n
-```
+$$
+N_A\sim\operatorname{Poisson}(\lambda),
+\qquad
+N_B\sim\operatorname{Poisson}(\mu).
+$$
 
-The expected number of attempts is 1 / P_succ(λ, μ). The module `python_code/grad_boltzmann.py` evaluates this formula for finite-support distributions and provides a local numerical optimization of the Poisson parameters. For infinite-support distributions, truncation and renormalization must be specified explicitly before using this tool.
+One attempt proceeds as follows:
 
-At the object level, once a size n is accepted, one object of size n is chosen uniformly from the generated objects on side A, and one from side B. This preserves the target conditional law.
+1. Generate $N_A$ independent sizes according to $p$ and $N_B$ independent sizes according to $q$.
+2. For each size $n$, count its occurrences $A_n$ in the first sample and $B_n$ in the second.
+3. Identify a unique candidate size whose frequency pair belongs to:
 
-### Available Boltzmann samplers
+   $$
+   \mathcal{C}=\{(1,1),(1,2),(2,1),(3,1),(1,3)\}.
+   $$
 
-The examples in `python_code/boltzmann_samplers.py` include:
+4. For every other observed size, require a suppression pattern in:
 
-| Class | Specification / generating function | Parameter domain |
-|---|---|---|
-| Binary trees | B(z) = 1 + z B(z)² | 0 ≤ z < 1/4 |
-| Fibonacci words | (b | ab)*(a | ε), F(z) = (1 + z)/(1 - z - z²) | 0 ≤ z < (√5 - 1)/2 |
-| Walks on Z² | W(z) = 1/(1 - 4z) | 0 ≤ z < 1/4 |
-| Dyck words | D(z) = 1 + z² D(z)², where z marks each parenthesis | 0 ≤ z < 1/2 |
+   $$
+   \mathcal{S}=\{(0,0),(0,1),(1,0),(0,2),(2,0)\}.
+   $$
 
-Sampler functions optionally accept a `numpy.random.Generator`. Passing a generator initialized with a fixed seed makes experiments reproducible.
+5. Accept the candidate according to the following probability:
 
-Plotting helpers are kept separate in `python_code/visualization.py`. They can display generated binary trees and random walks and require the optional `matplotlib` and `networkx` dependencies.
+   | Frequency pair $(A_n,B_n)$ | Acceptance probability |
+   |---|---:|
+   | $(1,1)$ | $1/3$ |
+   | $(1,2)$ or $(2,1)$ | $2/3$ |
+   | $(3,1)$ or $(1,3)$ | $1$ |
 
-### Repository layout
+If no unique candidate satisfies these conditions, the attempt is rejected. Attempts are repeated until acceptance.
+
+The accepted size follows the exact normalized pointwise product:
+
+$$
+\Pr(N=n\mid\text{accept})
+=\frac{p_nq_n}{\displaystyle\sum_{k\geq 0}p_kq_k}.
+$$
+
+The Poisson parameters $\lambda$ and $\mu$ change the acceptance probability, and hence the expected runtime, but not the conditional output distribution.
+
+The success probability of one Poissonized attempt is:
+
+$$
+\begin{aligned}
+P_{\mathrm{succ}}(\lambda,\mu)
+&=\frac{\lambda\mu}{3}e^{-\lambda-\mu}
+  \left(\sum_{n\geq 0}p_nq_n\right)\\
+&\quad\times
+  \prod_{n\geq 0}
+  \left(
+    1+\lambda p_n+\mu q_n
+    +\frac{\lambda^2p_n^2+\mu^2q_n^2}{2}
+  \right).
+\end{aligned}
+$$
+
+The expected number of attempts is $1/P_{\mathrm{succ}}(\lambda,\mu)$. The module `python_code/grad_boltzmann.py` evaluates this expression for finite-support probability distributions and provides a local numerical optimization of the Poisson parameters. For infinite-support distributions, a truncation and renormalization strategy must be explicitly specified before using this module.
+
+#### 2.3 Returning combinatorial objects
+
+After a common size $n$ has been accepted, one object of size $n$ is selected uniformly among the generated objects on side $A$, and one is selected uniformly on side $B$.
+
+The object-level interface in `python_code/hadamard_sampler.py` applies this procedure directly to two Boltzmann object generators. The supplied size functions must return non-negative integers.
+
+### 3. Available Boltzmann samplers
+
+The examples are implemented in `python_code/boltzmann_samplers.py`.
+
+| Class | Combinatorial specification | Generating function | Parameter domain |
+|---|---|---|---|
+| Binary trees | $B=\{\varepsilon\}+\mathcal{Z}\times B^2$ | $B(z)=1+zB(z)^2$ | $0\leq z<1/4$ |
+| Fibonacci words | $F=(b\mid ab)^*(\varepsilon\mid a)$ | $F(z)=\frac{1+z}{1-z-z^2}$ | $0\leq z<\frac{\sqrt{5}-1}{2}$ |
+| Walks on $\mathbb{Z}^2$ | Sequences of steps in four directions | $W(z)=\frac{1}{1-4z}$ | $0\leq z<1/4$ |
+| Dyck words | $D=\{\varepsilon\}\cup(D)D$; $z$ marks each parenthesis | $D(z)=1+z^2D(z)^2$ | $0\leq z<1/2$ |
+
+Sampler functions optionally accept a `numpy.random.Generator`. Supplying a generator initialized with a fixed seed makes experiments reproducible.
+
+Plotting helpers for binary trees and random walks are kept separately in `python_code/visualization.py`. They require the optional `matplotlib` and `networkx` dependencies.
+
+### 4. Repository layout
 
 ```text
 .
-├── .github/workflows/research-code.yml
-├── cpp_code/simu_boltzmann.cpp
+├── .github/
+│   └── workflows/
+│       └── research-code.yml
+├── cpp_code/
+│   └── simu_boltzmann.cpp
 ├── python_code/
 │   ├── __init__.py
 │   ├── boltzmann_samplers.py
@@ -305,9 +425,7 @@ Plotting helpers are kept separate in `python_code/visualization.py`. They can d
 │   ├── sportellio_algo.py
 │   ├── grad_boltzmann.py
 │   ├── visualization.py
-│   ├── SimuHad.png
-│   ├── SimuPois.png
-│   └── Unknown-1.png
+│   └── SimuHad.png, SimuPois.png, Unknown-1.png
 ├── reports/
 │   ├── Stage_CombAlog-3.pdf
 │   └── StageL3_2025_Duchon.pdf
@@ -319,30 +437,34 @@ Plotting helpers are kept separate in `python_code/visualization.py`. They can d
 └── requirements-optional.txt
 ```
 
-The two historical scripts `Sportellio_algorithm.py` and `sportellio_algo.py` remain as compatibility entry points. The maintained implementation is `sportiello_algorithm.py`.
+The historical scripts `Sportellio_algorithm.py` and `sportellio_algo.py` remain as compatibility entry points. The maintained implementation is `sportiello_algorithm.py`.
 
-### Installation
+### 5. Installation
 
 Python 3.10 or later is required.
 
 ```bash
 python -m venv .venv
+
+# Linux / macOS
 source .venv/bin/activate
-# Windows: .venv/Scripts/activate
+
+# Windows
+# .venv\\Scripts\\activate
 
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-Optional dependencies for analysis, plotting, or optimization are listed in `requirements-optional.txt`:
+Optional dependencies for analysis, plotting, and optimization are listed in `requirements-optional.txt`:
 
 ```bash
 python -m pip install -r requirements-optional.txt
 ```
 
-### Running experiments
+### 6. Running experiments
 
-From the repository root:
+Run the following commands from the repository root:
 
 ```bash
 # Generate binary-tree / random-walk pairs
@@ -351,30 +473,31 @@ python -m python_code.sportiello_algorithm --example tree-walk --count 5 --seed 
 # Generate binary-tree / Fibonacci-word pairs
 python -m python_code.sportiello_algorithm --example tree-fibonacci --count 5 --seed 2025
 
-# Evaluate and optimize Poisson parameters for a truncated geometric law
+# Evaluate and optimize Poisson parameters
 python -m python_code.grad_boltzmann
 ```
 
-The options `--lam`, `--mu`, `--z-a`, and `--z-b` control the sampling parameters. `--max-attempts` bounds the number of attempts per pair and raises an explicit error if no pair is accepted within the limit.
+The `--lam`, `--mu`, `--z-a`, and `--z-b` options configure the experiments. The `--max-attempts` option bounds the number of attempts per pair and raises an explicit error if no sample is accepted within the limit.
 
 #### C++ simulation
 
 The C++ implementation specializes in the case where both size distributions are identical geometric distributions:
 
-```text
-p_n = q_n = q (1 - q)^n, n ≥ 0
-```
+$$
+p_n=q_n=q(1-q)^n,\qquad n\geq 0.
+$$
 
 The normalized target distribution is then:
 
-```text
-r_n = (1 - (1 - q)²) (1 - q)^(2n)
-```
+$$
+r_n=\bigl(1-(1-q)^2\bigr)(1-q)^{2n}.
+$$
 
 Compile with a C++17-compatible compiler:
 
 ```bash
-g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic cpp_code/simu_boltzmann.cpp -o simu_boltzmann
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \\
+  cpp_code/simu_boltzmann.cpp -o simu_boltzmann
 
 # Arguments: sample count, seed, q, lambda, mu
 ./simu_boltzmann 10000 2025 0.4 5.0 5.0
@@ -382,7 +505,7 @@ g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic cpp_code/simu_boltzmann.cpp -o simu_
 
 The program prints the empirical and theoretical distributions, the number of attempts, and the observed acceptance rate.
 
-### Tests and continuous integration
+### 7. Tests and continuous integration
 
 Run the unit tests with:
 
@@ -391,18 +514,16 @@ python -m unittest discover -s tests -v
 ```
 
 The tests cover:
-- the Hadamard-product size distribution on a finite-support example;
+- the Hadamard-product size distribution on a non-uniform finite-support example;
 - equal sizes in returned object pairs;
 - support at size zero and input validation;
 - parameter domains and invariants of the Boltzmann samplers;
-- the success-probability expression and its analytic gradient.
+- the success-probability formula and its analytic gradient.
 
-The GitHub Actions workflow compiles the Python sources, runs the unit tests, compiles the C++17 program, and performs a reproducible smoke test.
+The GitHub Actions workflow compiles the Python sources, runs the unit tests, executes both Python demonstrations, compiles the C++17 program, and performs a deterministic smoke test.
 
-### References and reports
+### 8. References and reports
 
 - **Associated paper:** [HAL-05170185 — Random generation of combinatorial objects: Hadamard product under Boltzmann distributions](https://hal.science/hal-05170185).
 - **Research report:** [reports/Stage_CombAlog-3.pdf](reports/Stage_CombAlog-3.pdf).
 - **Original internship proposal:** [reports/StageL3_2025_Duchon.pdf](reports/StageL3_2025_Duchon.pdf).
-
-The report discusses Boltzmann samplers, classical rejection, Sportiello's Poissonization, size distributions, and examples involving binary trees, Fibonacci words, and random walks.
