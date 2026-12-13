@@ -33,6 +33,10 @@ jobs:
         run: python -m compileall -q python_code tests
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
+      - name: Smoke-test Boltzmann pair examples
+        run: |
+          python -m python_code.sportiello_algorithm --example tree-walk --count 1 --seed 2025 --max-attempts 100000
+          python -m python_code.sportiello_algorithm --example tree-fibonacci --count 1 --seed 2025 --max-attempts 100000
 
   cpp:
     name: C++ sampler build and smoke test
