@@ -167,8 +167,9 @@ Les fonctions de visualisation des arbres binaires et des marches aléatoires so
 │   ├── sportellio_algo.py
 │   ├── grad_boltzmann.py
 │   ├── visualization.py
-│   └── figures/
-│       (figures historiques conservées dans python_code/)
+│   ├── SimuHad.png
+│   ├── SimuPois.png
+│   └── Unknown-1.png
 ├── reports/
 │   ├── Stage_CombAlog-3.pdf
 │   └── StageL3_2025_Duchon.pdf
