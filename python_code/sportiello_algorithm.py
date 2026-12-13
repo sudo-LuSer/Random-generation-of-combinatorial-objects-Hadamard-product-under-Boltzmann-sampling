@@ -39,14 +39,14 @@ def build_argument_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--z-a",
         type=float,
-        default=0.22,
-        help="Boltzmann parameter for the first class",
+        default=None,
+        help="Boltzmann parameter for the first class (selected automatically if omitted)",
     )
     parser.add_argument(
         "--z-b",
         type=float,
-        default=0.20,
-        help="Boltzmann parameter for the second class",
+        default=None,
+        help="Boltzmann parameter for the second class (selected automatically if omitted)",
     )
     parser.add_argument(
         "--max-attempts",
@@ -67,16 +67,19 @@ def main(argv: list[str] | None = None) -> int:
 
     rng = np.random.default_rng(args.seed)
 
+    z_a = args.z_a if args.z_a is not None else 0.2499
     if args.example == "tree-walk":
-        draw_a = lambda generator: binary_tree(args.z_a, generator)
+        z_b = args.z_b if args.z_b is not None else 0.2489
+        draw_a = lambda generator: binary_tree(z_a, generator)
         size_a = binary_tree_size
-        draw_b = lambda generator: random_walk(args.z_b, generator)
+        draw_b = lambda generator: random_walk(z_b, generator)
         size_b = random_walk_size
         names = ("binary tree", "random walk on Z^2")
     else:
-        draw_a = lambda generator: binary_tree(args.z_a, generator)
+        z_b = args.z_b if args.z_b is not None else 0.60
+        draw_a = lambda generator: binary_tree(z_a, generator)
         size_a = binary_tree_size
-        draw_b = lambda generator: fibonacci_word(args.z_b, generator)
+        draw_b = lambda generator: fibonacci_word(z_b, generator)
         size_b = fibonacci_word_size
         names = ("binary tree", "Fibonacci word")
 
