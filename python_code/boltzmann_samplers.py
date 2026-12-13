@@ -95,17 +95,16 @@ def random_walk_size(walk: str) -> int:
 
 
 def dyck_word(z: float, rng: Generator | None = None) -> str:
-    """Sample a Dyck word with size measured by the number of pairs.
+    """Sample a Dyck word under the Boltzmann law.
 
-    The grammar is D = epsilon + '(' D ')' D, with generating function
-    D(z) = 1 + z D(z)^2 when z marks a matching pair of parentheses.
-    The parameter therefore satisfies 0 <= z < 1/4.
+    The grammar is D = epsilon + '(' D ')' D. Here z marks each parenthesis,
+    so D(z) = 1 + z^2 D(z)^2 and the parameter range is 0 <= z < 1/2.
     """
-    if not np.isfinite(z) or not 0 <= z < 0.25:
-        raise ValueError("z must satisfy 0 <= z < 1/4.")
+    if not np.isfinite(z) or not 0 <= z < 0.5:
+        raise ValueError("z must satisfy 0 <= z < 1/2.")
 
     generator = _get_rng(rng)
-    d_z = 2.0 / (1.0 + np.sqrt(1.0 - 4.0 * z))
+    d_z = 2.0 / (1.0 + np.sqrt(1.0 - 4.0 * z * z))
     if generator.random() < 1.0 / d_z:
         return ""
 
